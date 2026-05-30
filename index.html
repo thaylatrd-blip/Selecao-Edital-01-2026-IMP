@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard de Seleção - Projeto Meninos do Por do Sol 2026</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.5.23/dist/jspdf.plugin.autotable.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+
+<body>
+  <div class="container">
+    <header class="page-header">
+      <h1>Dashboard de Seleção</h1>
+      <p>Classificação automática dos candidatos do Projeto Meninos do Por do Sol 2026 conforme edital IMP n° 001/2026.</p>
+      <p id="lastUpdated" style="margin-top:8px;color:rgba(255,255,255,0.95);font-weight:600;"></p>
+    </header>
+    <div id="dataError" style="margin-top:12px;display:none;">
+      <!-- Mensagens de erro ao carregar a planilha aparecerão aqui -->
+    </div>
+
+    <div id="localWarning" style="margin-top:12px;display:none;color:#fff;background:#b23;padding:10px;border-radius:8px;">
+      Para testar localmente, abra com Live Server. Não abra diretamente pelo arquivo C:/. 
+    </div>
+
+    <div id="manualData" style="margin-top:12px;">
+      <label style="display:block;margin-bottom:6px;font-weight:600;color:#26324a;">Fallback: usar URL CSV ou enviar arquivo</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input type="text" id="customCsvUrl" placeholder="Cole aqui a URL pública do CSV (Google Sheets output=csv)" style="flex:1;min-width:220px;padding:8px;border-radius:8px;border:1px solid #d0d7de;" />
+        <button id="useCsvUrl" type="button" style="background:#1f3c88;color:#fff;border:none;padding:8px 10px;border-radius:8px;cursor:pointer;">Usar URL</button>
+        <input id="uploadCsv" type="file" accept=".csv,text/csv" style="padding:6px;" />
+      </div>
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center;">
+        <textarea id="pasteCsv" placeholder="Ou cole aqui o conteúdo CSV (Ctrl+V)" style="width:100%;min-height:80px;padding:8px;border-radius:8px;border:1px solid #d0d7de;"></textarea>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <button id="loadPastedCsv" type="button" style="background:#0b5; color:#063; border:none;padding:8px 10px;border-radius:8px;cursor:pointer;">Carregar colado</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="cards">
+      <article class="card">
+        <h3>Total de inscritos</h3>
+        <p id="totalInscritos">0</p>
+      </article>
+      <article class="card">
+        <h3>Classificados</h3>
+        <p id="totalClassificados">0</p>
+      </article>
+      <article class="card">
+        <h3>Lista de espera</h3>
+        <p id="totalEspera">0</p>
+      </article>
+      <article class="card">
+        <h3>Pendentes</h3>
+        <p id="totalPendentes">0</p>
+      </article>
+      <article class="card">
+        <h3>Indeferidos</h3>
+        <p id="totalIndeferidos">0</p>
+      </article>
+    </section>
+
+    <section class="controls">
+      <input type="text" id="buscaNome" placeholder="Buscar por nome" />
+      <label for="filtroModalidade" style="display:block;margin-bottom:4px;font-weight:600;color:#26324a;">Modalidade / Turma</label>
+      <select id="filtroModalidade" multiple size="4">
+        <option value="" disabled>Selecionar modalidades / turmas (Ctrl/Cmd)</option>
+      </select>
+      <select id="filtroStatus" multiple size="4">
+        <option value="" disabled>Selecionar status (Ctrl/Cmd)</option>
+      </select>
+      <select id="filtroRegiao" multiple size="4">
+        <option value="" disabled>Selecionar regiões (Ctrl/Cmd)</option>
+      </select>
+      <button id="limparFiltros" type="button" style="background:#f2f2f2;color:#222;border:1px solid #ccc;padding:10px 12px;border-radius:8px;cursor:pointer;margin-top:12px;">Limpar filtros</button>
+      <div style="font-size:.9rem;color:#576073;margin-top:8px;">Use Ctrl/Cmd para selecionar múltiplas opções em cada filtro.</div>
+    </section>
+
+    <section class="actions">
+      <button id="exportCsv" type="button">Exportar CSV</button>
+      <button id="exportExcel" type="button">Exportar Excel</button>
+      <button id="exportPdf" type="button">Exportar PDF</button>
+    </section>
+
+    <section class="turma-summary">
+      <h2>Resumo por turma</h2>
+      <div id="turmaSummary" style="overflow-x:auto;background:#fff;padding:12px;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.08);margin-bottom:20px;"></div>
+    </section>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Classificação</th>
+            <th>Nome</th>
+            <th>Idade</th>
+            <th>Modalidade</th>
+            <th>Turma identificada</th>
+            <th>Região</th>
+            <th>Vínculo</th>
+            <th>Vulnerabilidade</th>
+            <th>Documentação</th>
+            <th>Pontuação</th>
+            <th>Data de inscrição</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="tabelaRanking"></tbody>
+      </table>
+    </div>
+
+    <p class="footer-note">Os dados são processados localmente e prontos para publicação no GitHub Pages.</p>
+  </div>
+
+  <script src="js/app.js" defer></script>
+</body>
+
+</html>
